@@ -4,10 +4,15 @@ on:
   push:
     branches:
       - main
+
   workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   build:
+    name: Build English Tutor
     runs-on: ubuntu-latest
 
     steps:
@@ -27,11 +32,12 @@ jobs:
         run: npm run build
 
   deploy:
+    name: Deploy to Render
     runs-on: ubuntu-latest
     needs: build
 
     steps:
-      - name: Deploy to Render
+      - name: Trigger Render deployment
         env:
           RENDER_DEPLOY_HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
         run: |
@@ -39,4 +45,7 @@ jobs:
             echo "Missing Render deploy hook secret"
             exit 1
           fi
-          curl --fail --silent --show-error -X POST "$RENDER_DEPLOY_HOOK_URL"
+
+          curl --fail --silent --show-error \
+            --request POST \
+            "$RENDER_DEPLOY_HOOK_URL"
