@@ -1,9 +1,10 @@
+
 import { defineConfig, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
 import basicSsl from '@vitejs/plugin-basic-ssl';
 
-// `npm run dev`        -> http://localhost:5173
-// `npm run dev:https`  -> https://<your-ip>:5173
+// npm run dev       -> http://localhost:5173
+// npm run dev:https -> https://<your-ip>:5173
 
 const SERVER_ENV = [
   'OLLAMA_URL',
@@ -51,9 +52,9 @@ const API_ROUTES = [
 ];
 
 function apiDevProxy(env) {
-  for (const k of SERVER_ENV) {
-    if (env[k] && !process.env[k]) {
-      process.env[k] = env[k];
+  for (const key of SERVER_ENV) {
+    if (env[key] && !process.env[key]) {
+      process.env[key] = env[key];
     }
   }
 
@@ -64,7 +65,10 @@ function apiDevProxy(env) {
           const mod = await load(route);
           await mod.default(req, res);
         } catch (err) {
-          console.error(`[${route.path} dev proxy]`, err && err.message);
+          console.error(
+            `[${route.path} dev proxy]`,
+            err?.message || err
+          );
 
           if (!res.headersSent) {
             res.statusCode = 500;
@@ -88,7 +92,9 @@ function apiDevProxy(env) {
     name: 'api-dev-proxy',
 
     configureServer(server) {
-      mount(server, (route) => server.ssrLoadModule(route.file));
+      mount(server, (route) =>
+        server.ssrLoadModule(route.file)
+      );
     },
 
     configurePreviewServer(server) {
@@ -98,13 +104,24 @@ function apiDevProxy(env) {
 }
 
 export default defineConfig(({ mode }) => ({
+  // React frontend directory
   root: 'frontend',
-  base: '/English-tutor/',
-  build: { outDir: '../dist', emptyOutDir: true },
+
+  // Render production domain root
+  base: '/',
+
+  build: {
+    outDir: '../dist',
+    emptyOutDir: true,
+  },
 
   plugins: [
     react(),
-    apiDevProxy(loadEnv(mode, process.cwd(), '')),
+
+    apiDevProxy(
+      loadEnv(mode, process.cwd(), '')
+    ),
+
     ...(mode === 'https' ? [basicSsl()] : []),
   ],
 
@@ -112,3 +129,4 @@ export default defineConfig(({ mode }) => ({
     host: true,
   },
 }));
+
